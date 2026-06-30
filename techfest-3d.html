@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS // Techfest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --bg: #060814;
+    --panel: #0D1226;
+    --panel-2: #121833;
+    --cyan: #4DE8FF;
+    --magenta: #FF3D81;
+    --text: #E7ECFA;
+    --dim: #6B7593;
+    --line: #1C2340;
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--magenta); color:var(--bg);}
+  a{color:inherit; text-decoration:none;}
+
+  #scene-canvas{
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    z-index:0;
+    pointer-events:none;
+  }
+
+  .content{position:relative; z-index:2;}
+
+  header{
+    position:fixed; top:0; left:0; right:0;
+    z-index:30;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:26px 48px;
+    backdrop-filter:blur(6px);
+  }
+  .logo{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:18px;
+    letter-spacing:0.08em;
+    display:flex; align-items:center; gap:10px;
+  }
+  .logo .bit{
+    width:9px;height:9px;
+    background:var(--cyan);
+    box-shadow:0 0 10px var(--cyan);
+    transform:rotate(45deg);
+  }
+  nav{display:flex; gap:38px; font-size:13px; letter-spacing:0.04em; color:var(--dim);}
+  nav a:hover{color:var(--cyan);}
+
+  section{
+    position:relative;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:140px 48px;
+  }
+
+  /* HERO */
+  .hero{align-items:center; text-align:center;}
+  .hero .tag{
+    font-family:var(--font-display);
+    font-size:12px;
+    letter-spacing:0.3em;
+    color:var(--magenta);
+    text-transform:uppercase;
+    margin-bottom:22px;
+  }
+  .hero h1{
+    font-family:var(--font-display);
+    font-weight:900;
+    font-size:clamp(48px, 9vw, 120px);
+    line-height:0.96;
+    letter-spacing:0.01em;
+    background:linear-gradient(180deg, #ffffff 0%, var(--cyan) 120%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .hero .sub{
+    margin-top:26px;
+    max-width:560px;
+    color:var(--dim);
+    font-size:17px;
+  }
+  .scroll-hint{
+    position:absolute;
+    bottom:50px; left:50%;
+    transform:translateX(-50%);
+    font-family:var(--font-display);
+    font-size:11px;
+    letter-spacing:0.25em;
+    color:var(--dim);
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+  }
+  .scroll-hint .stem{
+    width:1px; height:36px;
+    background:linear-gradient(var(--cyan), transparent);
+    animation:scrollpulse 1.8s ease-in-out infinite;
+  }
+  @keyframes scrollpulse{
+    0%,100%{opacity:0.2;}
+    50%{opacity:1;}
+  }
+
+  /* shared section heads */
+  .head{max-width:640px; margin-bottom:60px;}
+  .eyebrow{
+    font-family:var(--font-display);
+    font-size:12px;
+    color:var(--cyan);
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    margin-bottom:16px;
+  }
+  .head h2{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:clamp(32px,5vw,52px);
+    line-height:1.1;
+  }
+  .head p{margin-top:18px; color:var(--dim); font-size:16px; max-width:520px;}
+
+  /* TRACKS */
+  .tracks-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+    max-width:1100px;
+  }
+  .track{
+    background:var(--panel);
+    padding:38px 32px;
+    transition:transform .35s cubic-bezier(.2,.8,.2,1), background .3s ease;
+  }
+  .track:hover{
+    background:var(--panel-2);
+    transform:translateY(-6px);
+  }
+  .track .idx{
+    font-family:var(--font-display);
+    font-size:12px;
+    color:var(--magenta);
+    letter-spacing:0.12em;
+    margin-bottom:20px;
+  }
+  .track h3{
+    font-family:var(--font-display);
+    font-size:19px;
+    margin-bottom:12px;
+  }
+  .track p{color:var(--dim); font-size:14px;}
+
+  /* TIMELINE */
+  .timeline{max-width:680px;}
+  .tl-item{
+    display:grid;
+    grid-template-columns:110px 1fr;
+    gap:28px;
+    padding:26px 0;
+    border-top:1px solid var(--line);
+  }
+  .tl-item:last-child{border-bottom:1px solid var(--line);}
+  .tl-time{
+    font-family:var(--font-display);
+    font-size:13px;
+    color:var(--cyan);
+    letter-spacing:0.05em;
+  }
+  .tl-body h4{font-size:16px; margin-bottom:6px; font-weight:600;}
+  .tl-body p{color:var(--dim); font-size:14px;}
+
+  /* CTA */
+  .cta-section{align-items:center; text-align:center;}
+  .cta-section h2{
+    font-family:var(--font-display);
+    font-weight:900;
+    font-size:clamp(34px,6vw,64px);
+    margin-bottom:22px;
+  }
+  .cta-section p{color:var(--dim); margin-bottom:42px; max-width:480px;}
+  .btn-row{display:flex; gap:18px; flex-wrap:wrap; justify-content:center;}
+  .btn{
+    font-family:var(--font-display);
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:0.05em;
+    padding:17px 32px;
+    transition:all .25s ease;
+  }
+  .btn-fill{
+    background:var(--cyan);
+    color:var(--bg);
+    border:1px solid var(--cyan);
+  }
+  .btn-fill:hover{background:var(--magenta); border-color:var(--magenta);}
+  .btn-ghost{
+    background:transparent;
+    color:var(--text);
+    border:1px solid var(--line);
+  }
+  .btn-ghost:hover{border-color:var(--cyan); color:var(--cyan);}
+
+  footer{
+    position:relative; z-index:2;
+    border-top:1px solid var(--line);
+    padding:36px 48px;
+    text-align:center;
+    color:var(--dim);
+    font-size:13px;
+  }
+
+  @media (max-width:860px){
+    header{padding:20px 24px;}
+    nav{display:none;}
+    section{padding:120px 24px;}
+    .tracks-grid{grid-template-columns:1fr;}
+    .tl-item{grid-template-columns:80px 1fr; gap:16px;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene-canvas"></canvas>
+
+<div class="content">
+
+<header>
+  <div class="logo"><span class="bit"></span>NEXUS</div>
+  <nav>
+    <a href="#tracks">Tracks</a>
+    <a href="#schedule">Schedule</a>
+    <a href="#register">Register</a>
+  </nav>
+</header>
+
+<section class="hero" id="hero">
+  <div class="tag">Techfest // Annual</div>
+  <h1>NEXUS<br>2026</h1>
+  <p class="sub">Three days where circuits, code, and ideas collide. Built for the ones who'd rather prototype than wait for permission.</p>
+  <div class="scroll-hint"><span>SCROLL</span><span class="stem"></span></div>
+</section>
+
+<section id="tracks">
+  <div class="head">
+    <div class="eyebrow">Competition Tracks</div>
+    <h2>Pick your arena</h2>
+    <p>Six tracks, one weekend. Each one judged by people who actually ship.</p>
+  </div>
+  <div class="tracks-grid">
+    <div class="track"><div class="idx">TRACK 01</div><h3>Hardware Hack</h3><p>Build something physical in 36 hours. Sensors, motors, solder smoke encouraged.</p></div>
+    <div class="track"><div class="idx">TRACK 02</div><h3>AI / ML Sprint</h3><p>Train it, ship it, defend it on stage. Bring your own GPU or fight for the shared cluster.</p></div>
+    <div class="track"><div class="idx">TRACK 03</div><h3>Robotics Arena</h3><p>Autonomous bots, live elimination rounds, no remote controls allowed.</p></div>
+    <div class="track"><div class="idx">TRACK 04</div><h3>Web3 & Systems</h3><p>Distributed systems, smart contracts, and the bugs that come with both.</p></div>
+    <div class="track"><div class="idx">TRACK 05</div><h3>Design Jam</h3><p>48 hours, one brief, full creative freedom. Pixels judged as hard as code.</p></div>
+    <div class="track"><div class="idx">TRACK 06</div><h3>Open Build</h3><p>No category fits your idea? This one's for the weird, ambitious, and unclassifiable.</p></div>
+  </div>
+</section>
+
+<section id="schedule">
+  <div class="head">
+    <div class="eyebrow">Schedule</div>
+    <h2>Three days, no downtime</h2>
+  </div>
+  <div class="timeline">
+    <div class="tl-item"><div class="tl-time">DAY 01</div><div class="tl-body"><h4>Check-in & Kickoff</h4><p>Teams form, tracks lock in, opening keynote from this year's headline speaker.</p></div></div>
+    <div class="tl-item"><div class="tl-time">DAY 01–02</div><div class="tl-body"><h4>Build Window</h4><p>36 hours of uninterrupted build time. Mentors on the floor around the clock.</p></div></div>
+    <div class="tl-item"><div class="tl-time">DAY 02</div><div class="tl-body"><h4>Workshops</h4><p>Drop-in sessions on robotics control loops, on-chain deployment, and rapid prototyping.</p></div></div>
+    <div class="tl-item"><div class="tl-time">DAY 03</div><div class="tl-body"><h4>Demos & Judging</h4><p>Live demos, no slides allowed. Judges walk the floor track by track.</p></div></div>
+    <div class="tl-item"><div class="tl-time">DAY 03</div><div class="tl-body"><h4>Closing Ceremony</h4><p>Winners announced across all six tracks, plus the open-vote People's Pick.</p></div></div>
+  </div>
+</section>
+
+<section class="cta-section" id="register">
+  <h2>Claim your spot.</h2>
+  <p>Registration closes when the seats run out, not before. Teams of up to four.</p>
+  <div class="btn-row">
+    <a href="#" class="btn btn-fill">Register Now</a>
+    <a href="#" class="btn btn-ghost">View Rulebook</a>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  &copy; 2026 NEXUS Techfest. Built by the people who'll be judging you.
+</footer>
+
+<script>
+(function(){
+  const canvas = document.getElementById('scene-canvas');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.set(0,0,9);
+
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  // Central wireframe icosahedron — the "signature" object
+  const coreGeo = new THREE.IcosahedronGeometry(2.1, 1);
+  const coreMat = new THREE.MeshBasicMaterial({color:0x4de8ff, wireframe:true, transparent:true, opacity:0.85});
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  scene.add(core);
+
+  const innerGeo = new THREE.IcosahedronGeometry(1.3, 0);
+  const innerMat = new THREE.MeshBasicMaterial({color:0xff3d81, wireframe:true, transparent:true, opacity:0.55});
+  const innerCore = new THREE.Mesh(innerGeo, innerMat);
+  scene.add(innerCore);
+
+  // Particle field
+  const particleCount = 900;
+  const positions = new Float32Array(particleCount*3);
+  for(let i=0;i<particleCount;i++){
+    positions[i*3] = (Math.random()-0.5)*40;
+    positions[i*3+1] = (Math.random()-0.5)*40;
+    positions[i*3+2] = (Math.random()-0.5)*40;
+  }
+  const particleGeo = new THREE.BufferGeometry();
+  particleGeo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  const particleMat = new THREE.PointsMaterial({color:0x6b7593, size:0.045, transparent:true, opacity:0.7});
+  const particles = new THREE.Points(particleGeo, particleMat);
+  scene.add(particles);
+
+  // Orbiting ring
+  const ringGeo = new THREE.TorusGeometry(3.4, 0.01, 8, 90);
+  const ringMat = new THREE.MeshBasicMaterial({color:0x4de8ff, transparent:true, opacity:0.4});
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = Math.PI/2.3;
+  scene.add(ring);
+
+  let scrollFrac = 0;
+  let mouseX = 0, mouseY = 0;
+
+  function updateScroll(){
+    const max = document.body.scrollHeight - window.innerHeight;
+    scrollFrac = max > 0 ? window.scrollY / max : 0;
+  }
+  window.addEventListener('scroll', updateScroll, {passive:true});
+  window.addEventListener('mousemove', (e)=>{
+    mouseX = (e.clientX / window.innerWidth - 0.5);
+    mouseY = (e.clientY / window.innerHeight - 0.5);
+  });
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  function animate(){
+    requestAnimationFrame(animate);
+
+    core.rotation.x += 0.0025;
+    core.rotation.y += 0.0038;
+    innerCore.rotation.x -= 0.004;
+    innerCore.rotation.y += 0.003;
+    ring.rotation.z += 0.0015;
+    particles.rotation.y += 0.0006;
+
+    // scroll-driven transforms: object recedes & spins faster deeper into page
+    const targetZ = 9 - scrollFrac*5;
+    camera.position.z += (targetZ - camera.position.z)*0.06;
+    camera.position.x += ((mouseX*1.2) - camera.position.x)*0.03;
+    camera.position.y += ((-mouseY*1.2) - camera.position.y)*0.03;
+    camera.lookAt(0,0,0);
+
+    const scaleTarget = 1 + scrollFrac*0.6;
+    core.scale.setScalar(scaleTarget);
+    innerCore.scale.setScalar(scaleTarget*0.9);
+
+    renderer.render(scene, camera);
+  }
+  updateScroll();
+  animate();
+})();
+</script>
+
+</body>
+</html>
